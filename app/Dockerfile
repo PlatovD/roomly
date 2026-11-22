@@ -6,7 +6,7 @@ COPY app/gradle ./gradle
 RUN chmod +x ./gradlew
 
 COPY app/src ./src
-RUN ./gradlew --no-daemon clean jar -x test
+RUN ./gradlew --no-daemon installDist -x test
 
 FROM eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
@@ -14,7 +14,7 @@ WORKDIR /app
 RUN addgroup -g 1000 -S appgroup \
     && adduser -u 1000 -S appuser -G appgroup
 
-COPY --from=builder --chown=appuser:appgroup /workspace/build/libs/*.jar /app/app.jar
+COPY --from=builder --chown=appuser:appgroup /workspace/build/install/* /app
 COPY --chown=appuser:appgroup app/entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 

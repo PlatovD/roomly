@@ -13,13 +13,15 @@ java {
 }
 
 dependencies {
+    implementation("com.github.PlatovD:Svarog:1.0.0")
+
     testImplementation(platform("org.junit:junit-bom:5.10.2"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 application {
-    mainClass.set("io.github.app.Main")
+    mainClass.set("io.github.platovd.roomly.Main")
 }
 
 tasks.test {
