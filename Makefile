@@ -40,3 +40,6 @@ logs:
 
 clean:
 	@rm -rf ansible/.generated
+
+cli:
+	@docker compose -f $(GENERATED_COMPOSE) run --rm --build app

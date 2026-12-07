@@ -13,7 +13,7 @@ java {
 }
 
 dependencies {
-    implementation("com.github.PlatovD:Svarog:1.0.0")
+    implementation("com.github.PlatovD:svarog:v1.1.0")
 
     testImplementation(platform("org.junit:junit-bom:5.10.2"))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -39,3 +39,8 @@ tasks.jar {
         }
     )
 }
+
+tasks.named<JavaExec>("run") {
+    standardInput = System.`in`
+}
+
