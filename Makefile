@@ -7,39 +7,59 @@ PLAYBOOK := ansible/compose-build.yml
 GENERATED_COMPOSE := ansible/.generated/docker-compose.yml
 ENV_FILE := .env
 
-.PHONY: help build up down ps logs clean
+.PHONY: help build up down ps logs clean cli migrate migrate-status migrate-down
 
 help:
 	@echo "Текущий профиль (PROFILE): $(PROFILE)"
 	@echo ""
 	@echo "Команды:"
 	@echo "  make build [PROFILE=...]   — сгенерировать compose и забилдить образы через Ansible"
-	@echo "  make up [PROFILE=...]      — забилдить и поднять сервисы"
+	@echo "  make up [PROFILE=...]      — сгенерировать compose и поднять сервисы через Ansible"
 	@echo "  make down [PROFILE=...]    — остановить и удалить контейнеры"
 	@echo "  make ps [PROFILE=...]      — показать статус контейнеров"
 	@echo "  make logs [PROFILE=...]    — смотреть логи"
 	@echo "  make clean                 — удалить сгенерированные файлы Ansible"
+	@echo "  make cli [PROFILE=...]     — запустить интерактивный CLI в контейнере"
+	@echo "  make migrate [PROFILE=...]        — применить все миграции БД"
+	@echo "  make migrate-status [PROFILE=...] — показать применённые и ожидающие миграции"
+	@echo "  make migrate-down VERSION=N       — откатить миграции до версии N (0 — полный откат)"
+
+$(ENV_FILE):
+	@cp .env.example "$(ENV_FILE)"
 
 build:
 	@test -f "$(VARS_FILE)" || (echo "Файл переменных не найден: $(VARS_FILE)" && exit 1)
-	@ansible-playbook "$(PLAYBOOK)" -i "$(INVENTORY_FILE)" -e "@$(VARS_FILE)"
+	@ansible-playbook "$(PLAYBOOK)" -i "$(INVENTORY_FILE)" -e "@$(VARS_FILE)" -e build_images=true
 
-up:
+up: $(ENV_FILE)
 	@test -f "$(VARS_FILE)" || (echo "Файл переменных не найден: $(VARS_FILE)" && exit 1)
-	@test -f "$(ENV_FILE)" || cp .env.example "$(ENV_FILE)"
-	@docker compose --env-file .env -f "$(GENERATED_COMPOSE)" up -d --build
+	@ansible-playbook "$(PLAYBOOK)" -i "$(INVENTORY_FILE)" -e "@$(VARS_FILE)" -e build_images=true -e up_after_build=true
 
-down:
-	@test -f "$(GENERATED_COMPOSE)" && docker compose -f "$(GENERATED_COMPOSE)" down || true
+down: $(ENV_FILE)
+	@test -f "$(GENERATED_COMPOSE)" && docker compose --env-file "$(ENV_FILE)" -f "$(GENERATED_COMPOSE)" down || true
 
-ps:
-	@test -f "$(GENERATED_COMPOSE)" && docker compose -f "$(GENERATED_COMPOSE)" ps || true
+ps: $(ENV_FILE)
+	@test -f "$(GENERATED_COMPOSE)" && docker compose --env-file "$(ENV_FILE)" -f "$(GENERATED_COMPOSE)" ps || true
 
-logs:
-	@test -f "$(GENERATED_COMPOSE)" && docker compose -f "$(GENERATED_COMPOSE)" logs -f || true
+logs: $(ENV_FILE)
+	@test -f "$(GENERATED_COMPOSE)" && docker compose --env-file "$(ENV_FILE)" -f "$(GENERATED_COMPOSE)" logs -f || true
 
 clean:
 	@rm -rf ansible/.generated
 
-cli:
-	@docker compose -f $(GENERATED_COMPOSE) run --rm --build app
+cli: $(ENV_FILE)
+	@test -f "$(GENERATED_COMPOSE)" || (echo "Сначала сгенерируйте compose: make build PROFILE=$(PROFILE)" && exit 1)
+	@docker compose --env-file "$(ENV_FILE)" -f "$(GENERATED_COMPOSE)" run --rm --build app
+
+migrate: $(ENV_FILE)
+	@test -f "$(GENERATED_COMPOSE)" || (echo "Сначала сгенерируйте compose: make build PROFILE=$(PROFILE)" && exit 1)
+	@docker compose --env-file "$(ENV_FILE)" -f "$(GENERATED_COMPOSE)" run --rm -T --build app --migrate
+
+migrate-status: $(ENV_FILE)
+	@test -f "$(GENERATED_COMPOSE)" || (echo "Сначала сгенерируйте compose: make build PROFILE=$(PROFILE)" && exit 1)
+	@docker compose --env-file "$(ENV_FILE)" -f "$(GENERATED_COMPOSE)" run --rm -T --build app --migrate-status
+
+migrate-down: $(ENV_FILE)
+	@test -n "$(VERSION)" || (echo "Укажите VERSION=<номер версии>, например VERSION=0" && exit 1)
+	@test -f "$(GENERATED_COMPOSE)" || (echo "Сначала сгенерируйте compose: make build PROFILE=$(PROFILE)" && exit 1)
+	@docker compose --env-file "$(ENV_FILE)" -f "$(GENERATED_COMPOSE)" run --rm -T --build app --migrate-down=$(VERSION)

@@ -1,3 +1,5 @@
+name: "{{ compose_project_name | default('booking') }}"
+
 services:
   {% include 'parts/service-app.yml.j2' %}
 
