@@ -6,6 +6,7 @@
     project_root: "{{ (playbook_dir ~ '/..') | realpath }}"
     generated_dir: "{{ playbook_dir }}/.generated"
     rendered_compose_file: "{{ generated_dir }}/docker-compose.yml"
+    build_images: false
     up_after_build: false
 
   tasks:
@@ -20,3 +21,23 @@
         src: "docker-compose.yml.j2"
         dest: "{{ rendered_compose_file }}"
         mode: "0644"
+
+    - name: Ensure runtime environment file exists
+      ansible.builtin.copy:
+        src: "{{ project_root }}/.env.example"
+        dest: "{{ project_root }}/.env"
+        force: false
+        mode: "0600"
+      when: build_images | bool or up_after_build | bool
+
+    - name: Build Docker Compose images
+      ansible.builtin.command:
+        cmd: "docker compose --env-file .env -f {{ rendered_compose_file }} build"
+        chdir: "{{ project_root }}"
+      when: build_images | bool
+
+    - name: Start Docker Compose stack
+      ansible.builtin.command:
+        cmd: "docker compose --env-file .env -f {{ rendered_compose_file }} up -d"
+        chdir: "{{ project_root }}"
+      when: up_after_build | bool

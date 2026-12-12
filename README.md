@@ -23,20 +23,69 @@ sudo apt install -y openjdk-21-jdk git make ansible docker.io docker-compose-v2
 cp .env.example .env
 ```
 
-### 3. Запуск через Docker (рекомендуемый способ)
+Переменные `POSTGRES_DB`, `POSTGRES_USER` и `POSTGRES_PASSWORD` используются профилями с PostgreSQL и подставляются
+в сгенерированный `docker-compose.yml`.
 
-Сгенерируйте конфигурацию под нужный профиль (по умолчанию `cli-memory` — консольный режим с хранением в оперативной
-памяти) и запустите интерактивный CLI в контейнере:
+### 3. Профили инфраструктуры
+
+Конфигурация Docker Compose генерируется через Ansible (`ansible/compose-build.yml`), профили лежат в `ansible/vars`:
+
+* `cli-memory` — CLI-приложение с хранением в оперативной памяти (по умолчанию);
+* `cli-postgres` — CLI-приложение с хранением в PostgreSQL;
+* `web-postgres` — web-приложение с хранением в PostgreSQL.
+
+### 4. Запуск через Docker
+
+Сгенерируйте конфигурацию под нужный профиль и запустите стек (PostgreSQL, приложение и Dozzle поднимаются через
+Ansible):
 
 ```shell
-# Генерация docker-compose.yml через Ansible
-make build PROFILE=cli-memory
+# Генерация docker-compose.yml и сборка образов
+make build PROFILE=cli-postgres
 
-# Интерактивный запуск CLI-приложения
-make cli
+# Генерация и запуск сервисов
+make up PROFILE=cli-postgres
+
+# Статус и логи
+make ps
+make logs 
+
+# Остановка
+make down 
 ```
 
-### 4. Локальный запуск без Docker (через Gradle)
+Интерактивный запуск CLI-приложения в контейнере:
+
+```shell
+make cli PROFILE=cli-postgres
+```
+
+Для памяти (`make cli` без `PROFILE`) используется профиль `cli-memory`. При старте приложение с PostgreSQL
+применяет недостающие миграции БД.
+
+### 5. Миграции БД
+
+Миграции лежат в `app/src/main/resources/db/migration`. Для каждой версии используются два файла: `V<версия>__<описание>.sql`
+— применение, `U<версия>__<описание>.sql` — откат. Применённые версии хранятся в таблице `schema_migrations`.
+
+```shell
+# Применить все недостающие миграции
+make migrate PROFILE=cli-postgres
+
+# Посмотреть применённые и ожидающие миграции
+make migrate-status PROFILE=cli-postgres
+
+# Откатить миграции до версии 1 (миграция 2 будет откачена)
+make migrate-down PROFILE=cli-postgres VERSION=1
+
+# Полный откат
+make migrate-down PROFILE=cli-postgres VERSION=0
+```
+
+При запуске приложения с `STORAGE_TYPE=postgres` недостающие миграции применяются автоматически, поэтому отдельный
+шаг для локального запуска не нужен.
+
+### 6. Локальный запуск без Docker (через Gradle)
 
 Перейдите в директорию `app` и запустите приложение напрямую:
 
@@ -45,7 +94,14 @@ cd app
 ./gradlew run -q --console=plain
 ```
 
-### 5. Доступные команды в CLI
+Для запуска с PostgreSQL передайте переменные окружения:
+
+```shell
+STORAGE_TYPE=postgres DB_HOST=localhost DB_PORT=5432 DB_NAME=app_db DB_USER=app_user DB_PASSWORD=change_me \
+  ./gradlew run -q --console=plain
+```
+
+### 7. Доступные команды в CLI
 
 После запуска в приглашении `roomly>` доступны следующие маршруты (параметры можно передавать сразу в виде `key=value`
 или вводить пошагово с выбором по номеру из списка):
