@@ -1,4 +1,4 @@
-package io.github.platovd.roomly.launcher;
+package io.github.platovd.roomly.launcher.command;
 
 public interface Command {
 

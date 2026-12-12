@@ -3,9 +3,9 @@ package io.github.platovd.roomly.migration;
 import io.github.PlatovD.svarog.annotation.AutoCreate;
 import io.github.PlatovD.svarog.annotation.AutoInject;
 import io.github.platovd.roomly.config.AppConfig;
+import io.github.platovd.roomly.hikari.DataSource;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -29,6 +29,9 @@ public class MigrationRunner {
 
     @AutoInject
     private AppConfig config;
+
+    @AutoInject
+    private DataSource dataSource;
 
     private final MigrationLoader loader = new MigrationLoader();
 
@@ -230,7 +233,7 @@ public class MigrationRunner {
     }
 
     private Connection openConnection() throws SQLException {
-        return DriverManager.getConnection(config.jdbcUrl(), config.getDbUser(), config.getDbPassword());
+        return dataSource.getConnection();
     }
 
     private boolean isPostgresStorage() {

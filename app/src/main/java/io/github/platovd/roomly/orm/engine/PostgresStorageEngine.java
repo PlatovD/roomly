@@ -2,7 +2,7 @@ package io.github.platovd.roomly.orm.engine;
 
 import io.github.PlatovD.svarog.annotation.AutoCreate;
 import io.github.PlatovD.svarog.annotation.AutoInject;
-import io.github.platovd.roomly.config.AppConfig;
+import io.github.platovd.roomly.hikari.DataSource;
 import io.github.platovd.roomly.orm.model.EntityRecord;
 import io.github.platovd.roomly.orm.query.Condition;
 import io.github.platovd.roomly.orm.query.Operator;
@@ -10,7 +10,6 @@ import io.github.platovd.roomly.orm.query.QueryCriteria;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
@@ -32,7 +31,7 @@ public class PostgresStorageEngine implements StorageEngine {
     private final Map<String, String> primaryKeys = new ConcurrentHashMap<>();
 
     @AutoInject
-    private AppConfig config;
+    private DataSource dataSource;
 
     @Override
     public EntityRecord save(EntityRecord record) {
@@ -149,7 +148,7 @@ public class PostgresStorageEngine implements StorageEngine {
     }
 
     private Connection openConnection() throws SQLException {
-        return DriverManager.getConnection(config.jdbcUrl(), config.getDbUser(), config.getDbPassword());
+        return dataSource.getConnection();
     }
 
     private String idColumn(Connection connection, String tableName) {

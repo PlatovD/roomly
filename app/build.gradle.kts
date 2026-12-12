@@ -15,6 +15,7 @@ java {
 dependencies {
     implementation("com.github.PlatovD:svarog:v1.1.0")
     implementation("org.postgresql:postgresql:42.7.9")
+    implementation("com.zaxxer:HikariCP:4.0.3")
 
     testImplementation(platform("org.junit:junit-bom:5.10.2"))
     testImplementation("org.junit.jupiter:junit-jupiter")

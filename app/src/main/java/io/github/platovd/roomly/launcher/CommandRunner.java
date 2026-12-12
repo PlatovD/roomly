@@ -1,5 +1,6 @@
 package io.github.platovd.roomly.launcher;
 
+import io.github.platovd.roomly.launcher.command.Command;
 import java.util.List;
 
 public final class CommandRunner {

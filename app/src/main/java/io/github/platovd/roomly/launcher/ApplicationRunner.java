@@ -3,6 +3,7 @@ package io.github.platovd.roomly.launcher;
 import io.github.PlatovD.svarog.annotation.AutoCreate;
 import io.github.PlatovD.svarog.annotation.AutoInject;
 import io.github.platovd.roomly.config.AppConfig;
+import io.github.platovd.roomly.launcher.command.impl.MigrationCommand;
 import io.github.platovd.roomly.migration.MigrationRunner;
 import io.github.platovd.roomly.ui.cli.CliRunner;
 
