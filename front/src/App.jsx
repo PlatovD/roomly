@@ -1,122 +1,96 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useState } from 'react'
+import BookingsPage from './pages/BookingsPage'
+import EquipmentPage from './pages/EquipmentPage'
+import RoomsPage from './pages/RoomsPage'
+import SchedulePage from './pages/SchedulePage'
+import UsersPage from './pages/UsersPage'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+const STORAGE_KEY = 'roomly.front.page'
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+const TABS = [
+  { id: 'rooms', label: 'Комнаты', component: RoomsPage },
+  { id: 'users', label: 'Пользователи', component: UsersPage },
+  { id: 'equipment', label: 'Оборудование', component: EquipmentPage },
+  { id: 'bookings', label: 'Брони', component: BookingsPage },
+  { id: 'schedule', label: 'Расписание', component: SchedulePage },
+]
 
-      <div className="ticks"></div>
+const isTab = (id) => TABS.some((tab) => tab.id === id)
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+function initialTab() {
+  const hash = window.location.hash.replace('#', '')
+  if (isTab(hash)) {
+    return hash
+  }
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY)
+    if (isTab(saved)) {
+      return saved
+    }
+  } catch {
+    // localStorage может быть недоступен
+  }
+
+  return 'rooms'
 }
 
-export default App
+export default function App() {
+  const [activeId, setActiveId] = useState(initialTab)
+  const active = TABS.find((tab) => tab.id === activeId) ?? TABS[0]
+  const Page = active.component
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, activeId)
+    } catch {
+      // localStorage может быть недоступен
+    }
+
+    const target = `#${activeId}`
+    if (window.location.hash !== target) {
+      window.history.replaceState(null, '', target)
+    }
+  }, [activeId])
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand-mark">R</span>
+          <div className="brand-text">
+            <strong>ROOMLY</strong>
+            <span>workspace scheduling</span>
+          </div>
+        </div>
+
+        <nav className="tabs" aria-label="Разделы">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className={tab.id === activeId ? 'tab active' : 'tab'}
+              onClick={() => setActiveId(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+
+        <a className="docs-link" href="/docs" target="_blank" rel="noreferrer">
+          API docs
+        </a>
+      </header>
+
+      <main className="content">
+        <Page />
+      </main>
+
+      <footer className="footer">
+        <span>Roomly · учебный проект</span>
+        <span>API v1</span>
+      </footer>
+    </div>
+  )
+}

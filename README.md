@@ -7,7 +7,7 @@
 
 ### 1. Установка необходимых для сборки зависимостей
 
-Для локальной сборки и запуска проекта требуются **JDK 21**, **Git** и **Docker** (с плагином Docker Compose), а также **Ansible** и **Make** для генерации инфраструктурных профилей:
+Для локальной сборки и запуска проекта требуются **JDK 21**, **Node.js 20+** и **npm** (для фронтенда), **Git** и **Docker** (с плагином Docker Compose), а также **Ansible** и **Make** для генерации инфраструктурных профилей:
 
 ```shell
 sudo apt update
@@ -63,6 +63,37 @@ make cli PROFILE=cli-postgres
 Для памяти (`make cli` без `PROFILE`) используется профиль `cli-memory`. При старте приложение с PostgreSQL
 применяет недостающие миграции БД.
 
+#### Web API и документация
+
+Профиль `web-postgres` поднимает приложение на embedded Tomcat. API версионировано через `/api/v1`:
+
+* `GET /health` — проверка живости;
+* `/api/v1/users`, `/api/v1/rooms`, `/api/v1/equipment`, `/api/v1/bookings` — CRUD и операции домена;
+* `GET /api/v1/openapi.yaml` — OpenAPI-спецификация;
+* `GET /docs` — Swagger UI.
+
+После запуска стек доступен по адресу `http://localhost:8081`, документация — `http://localhost:8081/docs`.
+Успешные ответы оборачиваются в `{"success": true, "data": ...}`, ошибки — в
+`{"success": false, "error": {"code": "...", "message": "..."}}` с HTTP-статусами 400/404/409.
+
+#### Фронтенд
+
+React-интерфейс лежит в `front`, собирается через Vite и раздаётся nginx. В web-профиле nginx проксирует
+`/api` и `/docs` на приложение, поэтому браузер ходит на один origin.
+
+```shell
+make front-install   # установить зависимости front
+make front-build     # собрать front/dist
+make front-dev       # Vite dev-сервер, проксирует /api на localhost:8081
+```
+
+Полный стек с интерфейсом поднимается через `make up PROFILE=web-postgres` и доступен на
+`http://localhost:8080`, документация — `http://localhost:8080/docs`.
+
+Во вкладке «Расписание» можно выбрать комнату и день и посмотреть брони на таймлайне.
+
+Активная вкладка сохраняется в `localStorage` и восстанавливается после перезагрузки страницы.
+
 ### 5. Миграции БД
 
 Миграции лежат в `app/src/main/resources/db/migration`. Для каждой версии используются два файла: `V<версия>__<описание>.sql`
@@ -84,6 +115,28 @@ make migrate-down PROFILE=cli-postgres VERSION=0
 
 При запуске приложения с `STORAGE_TYPE=postgres` недостающие миграции применяются автоматически, поэтому отдельный
 шаг для локального запуска не нужен.
+
+#### Дампы БД
+
+Данные можно сохранить и загрузить обратно через команды приложения:
+
+```shell
+make dump-export                     # dumps/roomly-dump.sql
+make dump-import FILE=roomly-dump.sql
+```
+
+Внутри это команды `--dump-export[=path]` и `--dump-import=path`. В приложении для этого используется
+`DumpService`, файлы лежат в `dumps/` и монтируются в app-контейнер как `/app/dumps`.
+
+Есть готовый демо-дамп `dumps/demo.sql`: комнаты, пользователи, оборудование и брони на сегодня/завтра.
+
+```shell
+make up PROFILE=web-postgres
+make demo-load PROFILE=web-postgres
+```
+
+Дамп содержит данные таблиц `Room`, `User`, `Equipment`, `Booking`. Схема и миграции в дамп не входят:
+перед импортом в новую БД сначала примените миграции (`make migrate`). Импорт заменяет текущие данные этих таблиц.
 
 ### 6. Локальный запуск без Docker (через Gradle)
 
