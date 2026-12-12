@@ -2,6 +2,8 @@ front:
     build:
       context: "{{ project_root }}"
       dockerfile: "front/Dockerfile"
+    depends_on:
+      - app
     ports:
       - "{{ front_port | default(8080) }}:8080"
 

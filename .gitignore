@@ -52,3 +52,10 @@ Thumbs.db
 .vscode/
 *.swp
 *~
+
+# ==========================================
+# Database dumps
+# ==========================================
+dumps/*.sql
+!dumps/.gitkeep
+!dumps/demo.sql
