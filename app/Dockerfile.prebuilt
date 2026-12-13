@@ -1,0 +1,16 @@
+# Runtime-only image for weak VPS: expects app/prebuilt/java-app, built elsewhere.
+# No Gradle and no Java compilation inside the image.
+FROM eclipse-temurin:21-jre-alpine
+
+WORKDIR /app
+
+RUN addgroup -g 1000 -S appgroup \
+    && adduser -u 1000 -S appuser -G appgroup
+
+COPY --chown=appuser:appgroup app/prebuilt/java-app/ /app/
+COPY --chown=appuser:appgroup app/entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/bin/java-app /app/entrypoint.sh
+
+USER appuser
+
+ENTRYPOINT ["/app/entrypoint.sh"]

@@ -11,11 +11,15 @@ async function request(path, options = {}) {
   try {
     body = await response.json()
   } catch {
-    throw new Error(`HTTP ${response.status}`)
+    const error = new Error(`HTTP ${response.status}`)
+    error.status = response.status
+    throw error
   }
 
   if (!response.ok || body.success === false) {
-    throw new Error(body?.error?.message || `HTTP ${response.status}`)
+    const error = new Error(body?.error?.message || `HTTP ${response.status}`)
+    error.status = response.status
+    throw error
   }
 
   return body.data

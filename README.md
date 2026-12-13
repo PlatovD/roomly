@@ -94,6 +94,68 @@ make front-dev       # Vite dev-сервер, проксирует /api на loc
 
 Активная вкладка сохраняется в `localStorage` и восстанавливается после перезагрузки страницы.
 
+#### AI-помощник
+
+Вкладка «AI» отвечает на вопросы по API и проекту. Контекст лежит в
+`app/src/main/resources/ai/assistant-context.md`, ключ DeepSeek используется только на сервере.
+
+Добавьте в `.env`:
+
+```shell
+AI_ACCESS_PASSWORD=...
+DEEPSEEK_API_KEY=...
+AI_MODEL=deepseek-flash
+AI_DATA_LIMIT_CHARS=6000
+AI_DATA_ITEMS_LIMIT=50
+```
+
+Затем пересоберите стек и откройте вкладку AI:
+
+```shell
+make up PROFILE=web-postgres
+```
+
+Эндпоинты:
+
+* `POST /api/v1/assistant/login` — пароль из `AI_ACCESS_PASSWORD`, ставит HttpOnly-cookie;
+* `POST /api/v1/assistant/ask` — вопрос, требует cookie;
+* `POST /api/v1/assistant/logout` — закрывает сессию;
+* `GET /api/v1/assistant/status` — проверка сессии.
+
+Пароль в cookie не хранится: только случайный токен сессии в серверной памяти. Cookie имеет
+`HttpOnly`, `SameSite=Strict` и `Path=/api/v1/assistant`. При HTTPS можно включить
+`AI_COOKIE_SECURE=true`, чтобы добавить флаг `Secure`.
+
+Перед каждым вопросом ассистент получает срез текущих комнат, пользователей, оборудования и броней.
+Срез ограничен `AI_DATA_LIMIT_CHARS` символами и `AI_DATA_ITEMS_LIMIT` объектами на раздел; если объектов больше,
+в контекст попадает только часть, а модель получает пометку об обрезке.
+
+#### Слабый VPS: запуск без Gradle
+
+Если на VPS не хватает памяти для Gradle, соберите Java-дистрибуцию на локальной машине и передайте
+её на сервер. На VPS Docker-образ создаётся runtime-only Dockerfile — Gradle там не запускается.
+
+На локальной машине:
+
+```shell
+make app-package
+```
+
+Скопируйте готовую дистрибуцию на VPS:
+
+```shell
+rsync -a app/prebuilt/ user@vps:/path/to/roomly/app/prebuilt/
+```
+
+На VPS:
+
+```shell
+make up-prebuilt PROFILE=web-postgres
+```
+
+`app/prebuilt/` не хранится в git; при изменении кода повторите `make app-package` и копирование.
+Если артефакта нет, `make up-prebuilt` завершится с понятной ошибкой.
+
 ### 5. Миграции БД
 
 Миграции лежат в `app/src/main/resources/db/migration`. Для каждой версии используются два файла: `V<версия>__<описание>.sql`

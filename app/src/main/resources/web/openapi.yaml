@@ -16,6 +16,8 @@ tags:
     description: Оборудование
   - name: Bookings
     description: Бронирования
+  - name: Assistant
+    description: AI-помощник
 
 paths:
   /health:
@@ -435,6 +437,91 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
 
+  /api/v1/assistant/status:
+    get:
+      tags: [Assistant]
+      summary: Проверить AI-сессию
+      operationId: assistantStatus
+      responses:
+        '200':
+          description: Статус сессии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantStatusResponse'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/v1/assistant/login:
+    post:
+      tags: [Assistant]
+      summary: Войти в AI по паролю
+      description: При успехе устанавливает HttpOnly cookie сессии.
+      operationId: assistantLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantLoginRequest'
+      responses:
+        '200':
+          description: Сессия создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantStatusResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/v1/assistant/ask:
+    post:
+      tags: [Assistant]
+      summary: Задать вопрос AI
+      operationId: assistantAsk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantAskRequest'
+      responses:
+        '200':
+          description: Ответ ассистента
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantAnswerResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/v1/assistant/logout:
+    post:
+      tags: [Assistant]
+      summary: Выйти из AI
+      operationId: assistantLogout
+      responses:
+        '200':
+          description: Сессия закрыта
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantStatusResponse'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
 components:
   parameters:
     Id:
@@ -703,6 +790,50 @@ components:
               items:
                 $ref: '#/components/schemas/Booking'
 
+    AssistantLoginRequest:
+      type: object
+      required: [password]
+      properties:
+        password:
+          type: string
+          format: password
+
+    AssistantAskRequest:
+      type: object
+      required: [question]
+      properties:
+        question:
+          type: string
+          example: Как создать бронь через API?
+
+    AssistantAnswer:
+      type: object
+      properties:
+        answer:
+          type: string
+
+    AssistantStatus:
+      type: object
+      properties:
+        authenticated:
+          type: boolean
+
+    AssistantStatusResponse:
+      allOf:
+        - $ref: '#/components/schemas/BaseDto'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AssistantStatus'
+
+    AssistantAnswerResponse:
+      allOf:
+        - $ref: '#/components/schemas/BaseDto'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AssistantAnswer'
+
     ApiError:
       type: object
       properties:
@@ -727,6 +858,24 @@ components:
             $ref: '#/components/schemas/BaseDto'
     Conflict:
       description: Конфликт бронирования
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BaseDto'
+    Unauthorized:
+      description: Нет или истекла AI-сессия
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BaseDto'
+    BadGateway:
+      description: Ошибка DeepSeek
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BaseDto'
+    Unavailable:
+      description: AI не настроен на сервере
       content:
         application/json:
           schema:

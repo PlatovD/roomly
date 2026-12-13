@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import AssistantPage from './pages/AssistantPage'
 import BookingsPage from './pages/BookingsPage'
 import EquipmentPage from './pages/EquipmentPage'
 import RoomsPage from './pages/RoomsPage'
@@ -14,6 +15,7 @@ const TABS = [
   { id: 'equipment', label: 'Оборудование', component: EquipmentPage },
   { id: 'bookings', label: 'Брони', component: BookingsPage },
   { id: 'schedule', label: 'Расписание', component: SchedulePage },
+  { id: 'assistant', label: 'AI', component: AssistantPage },
 ]
 
 const isTab = (id) => TABS.some((tab) => tab.id === id)

@@ -18,3 +18,9 @@ services:
 {% if enable_postgres | default(false) | bool %}
 {% include 'parts/volumes.yml.j2' %}
 {% endif %}
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: "{{ docker_subnet | default('172.28.0.0/24') }}"

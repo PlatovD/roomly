@@ -6,13 +6,18 @@ INVENTORY_FILE := ansible/inventory.ini
 PLAYBOOK := ansible/compose-build.yml
 GENERATED_COMPOSE := ansible/.generated/docker-compose.yml
 ENV_FILE := .env
+APP_DIST := app/build/install/java-app
+APP_PREBUILT_DIR := app/prebuilt/java-app
 
-.PHONY: help build up down ps logs clean cli migrate migrate-status migrate-down dump-export dump-import demo-load front-install front-build front-dev
+.PHONY: help app-package prebuilt-check build-prebuilt up-prebuilt build up down ps logs clean cli migrate migrate-status migrate-down dump-export dump-import demo-load front-install front-build front-dev
 
 help:
 	@echo "Текущий профиль (PROFILE): $(PROFILE)"
 	@echo ""
 	@echo "Команды:"
+	@echo "  make app-package           — собрать Java локально в app/prebuilt/java-app для VPS"
+	@echo "  make build-prebuilt        — собрать образ из app/prebuilt/java-app (без Gradle)"
+	@echo "  make up-prebuilt           — запустить стек из app/prebuilt/java-app (без Gradle)"
 	@echo "  make build [PROFILE=...]   — сгенерировать compose и забилдить образы через Ansible"
 	@echo "  make up [PROFILE=...]      — сгенерировать compose и поднять сервисы через Ansible"
 	@echo "  make down [PROFILE=...]    — остановить и удалить контейнеры"
@@ -32,6 +37,25 @@ help:
 
 $(ENV_FILE):
 	@cp .env.example "$(ENV_FILE)"
+
+app-package:
+	@echo "[app] собираю installDist локально..."
+	@cd app && ./gradlew installDist -x test
+	@rm -rf "$(APP_PREBUILT_DIR)"
+	@mkdir -p app/prebuilt
+	@cp -a "$(APP_DIST)" "$(APP_PREBUILT_DIR)"
+	@echo "[app] готово: $(APP_PREBUILT_DIR)"
+
+prebuilt-check:
+	@test -x "$(APP_PREBUILT_DIR)/bin/java-app" || (echo "Нет $(APP_PREBUILT_DIR). Соберите и скопируйте артефакт: make app-package" && exit 1)
+
+build-prebuilt: prebuilt-check
+	@test -f "$(VARS_FILE)" || (echo "Файл переменных не найден: $(VARS_FILE)" && exit 1)
+	@ansible-playbook "$(PLAYBOOK)" -i "$(INVENTORY_FILE)" -e "@$(VARS_FILE)" -e build_images=true -e app_dockerfile=app/Dockerfile.prebuilt
+
+up-prebuilt: prebuilt-check $(ENV_FILE)
+	@test -f "$(VARS_FILE)" || (echo "Файл переменных не найден: $(VARS_FILE)" && exit 1)
+	@ansible-playbook "$(PLAYBOOK)" -i "$(INVENTORY_FILE)" -e "@$(VARS_FILE)" -e build_images=true -e app_dockerfile=app/Dockerfile.prebuilt -e up_after_build=true
 
 build:
 	@test -f "$(VARS_FILE)" || (echo "Файл переменных не найден: $(VARS_FILE)" && exit 1)

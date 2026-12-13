@@ -59,3 +59,6 @@ Thumbs.db
 dumps/*.sql
 !dumps/.gitkeep
 !dumps/demo.sql
+
+# Prebuilt Java distribution for deployment
+app/prebuilt/

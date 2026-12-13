@@ -1,12 +1,19 @@
 app:
     build:
       context: "{{ project_root }}"
-      dockerfile: "app/Dockerfile"
+      dockerfile: "{{ app_dockerfile | default('app/Dockerfile') }}"
     environment:
       APP_MODE: "{{ app_mode | default('cli') }}"
       STORAGE_TYPE: "{{ storage_type | default('memory') }}"
       UI_MODE: "{{ ui_mode | default('cli') }}"
       JAVA_OPTS: "{{ java_opts | default('') }}"
+      AI_ACCESS_PASSWORD: "${AI_ACCESS_PASSWORD:-}"
+      DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
+      AI_MODEL: "${AI_MODEL:-deepseek-flash}"
+      AI_API_URL: "${AI_API_URL:-https://api.deepseek.com/chat/completions}"
+      AI_COOKIE_SECURE: "${AI_COOKIE_SECURE:-false}"
+      AI_DATA_LIMIT_CHARS: "${AI_DATA_LIMIT_CHARS:-6000}"
+      AI_DATA_ITEMS_LIMIT: "${AI_DATA_ITEMS_LIMIT:-50}"
 {% if enable_postgres | default(false) | bool %}
       DB_HOST: "postgres"
       DB_PORT: "5432"
